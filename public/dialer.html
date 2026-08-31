@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Event CRM Dialer</title>
+  <style>
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
+    body { margin: 0; padding: 24px; background: #f5f5f5; min-height: 100vh; }
+    .container { max-width: 1400px; margin: 0 auto; }
+    .card { background: white; border-radius: 12px; padding: 24px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); }
+    h1 { margin: 0 0 8px; font-size: 28px; color: #1a1a1a; }
+    .subtitle { color: #666; margin-bottom: 24px; font-size: 16px; }
+    
+    .form-group { margin-bottom: 16px; }
+    label { display: block; margin-bottom: 6px; font-weight: 500; color: #333; }
+    input[type="tel"], input[type="text"], textarea {
+      width: 100%; padding: 12px 16px; border: 1px solid #ddd; border-radius: 8px;
+      font-size: 16px; transition: border-color 0.2s; font-family: inherit;
+    }
+    input:focus, textarea:focus { outline: none; border-color: #0066cc; }
+    textarea { min-height: 80px; resize: vertical; }
+    
+    .btn { 
+      padding: 14px 24px; border: none; border-radius: 8px; 
+      font-size: 16px; font-weight: 600; cursor: pointer; transition: background 0.2s;
+    }
+    .btn-primary { background: #0066cc; color: white; width: 100%; }
+    .btn-primary:hover { background: #0052a3; }
+    .btn-primary:disabled { background: #ccc; cursor: not-allowed; }
+    .btn-secondary { background: #34a853; color: white; width: auto; }
+    .btn-secondary:hover { background: #2d964a; }
+    .btn-secondary:disabled { background: #ccc; cursor: not-allowed; }
+    
+    .status { margin-top: 16px; padding: 16px; border-radius: 8px; display: none; font-size: 15px; }
+    .status.show { display: block; }
+    .status.success { background: #e6f4ea; color: #137333; border: 1px solid #b7e1c7; }
+    .status.error { background: #fce8e6; color: #c5221f; border: 1px solid #f5b7b1; }
+    .status.info { background: #e8f0fe; color: #1a73e8; border: 1px solid #c6d8fb; }
+    .help-text { font-size: 13px; color: #888; margin-top: 6px; }
+    
+    /* Grid layouts */
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; }
+    .grid-4 { display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 16px; }
+    @media (max-width: 900px) { .grid-4, .grid-3 { grid-template-columns: 1fr 1fr; } }
+    @media (max-width: 600px) { .grid-4, .grid-3, .grid-2 { grid-template-columns: 1fr; } }
+    
+    /* Section */
+    .section { margin-bottom: 32px; }
+    .section-title { font-size: 18px; font-weight: 600; color: #1a1a1a; margin: 0 0 16px; padding-bottom: 12px; border-bottom: 2px solid #eee; }
+    
+    /* Follow-ups Table */
+    .table-wrapper { overflow-x: auto; }
+    .followups-table { width: 100%; border-collapse: collapse; font-size: 14px; min-width: 800px; }
+    .followups-table th, .followups-table td { padding: 14px 16px; text-align: left; border-bottom: 1px solid #eee; white-space: nowrap; }
+    .followups-table th { background: #fafafa; font-weight: 600; color: #555; font-size: 13px; text-transform: uppercase; letter-spacing: 0.5px; }
+    .followups-table tbody tr { transition: background 0.15s; }
+    .followups-table tbody tr:hover { background: #fafafa; }
+    .followups-table .phone-btn { 
+      background: #0066cc; color: white; border: none; padding: 10px 20px; 
+      border-radius: 6px; font-size: 14px; font-weight: 600; cursor: pointer; white-space: nowrap;
+      transition: background 0.2s;
+    }
+    .followups-table .phone-btn:hover { background: #0052a3; }
+    .followups-table .phone-btn:disabled { background: #ccc; cursor: not-allowed; }
+    .followups-table .phone-btn.calling { background: #ff9800; }
+    .followups-table .venue-cell { font-weight: 600; color: #1a1a1a; max-width: 250px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .followups-table .location-cell { color: #444; }
+    .followups-table .client-cell { color: #555; }
+    .followups-table .phone-cell { font-family: monospace; color: #333; }
+    .followups-table .notes-cell { color: #777; font-size: 13px; max-width: 300px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    
+    .empty-state { text-align: center; padding: 48px 24px; color: #888; }
+    .loading { text-align: center; padding: 32px; color: #666; }
+    
+    /* Recent Calls */
+    .recent h3 { margin: 0 0 16px; font-size: 18px; font-weight: 600; }
+    .call-log { list-style: none; padding: 0; margin: 0; }
+    .call-log li { padding: 14px 16px; background: white; border-radius: 8px; margin-bottom: 10px; box-shadow: 0 1px 3px rgba(0,0,0,0.05); display: flex; justify-content: space-between; align-items: center; }
+    .call-log .call-info { display: flex; flex-direction: column; gap: 4px; }
+    .call-log .venue { font-weight: 600; color: #1a1a1a; font-size: 15px; }
+    .call-log .phone { font-family: monospace; color: #666; font-size: 14px; }
+    .call-log .time { font-size: 13px; color: #888; white-space: nowrap; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="card">
+      <h1>📞 Event CRM Dialer</h1>
+      <p class="subtitle">Click a venue to call — Twilio dials your cell, then connects you</p>
+
+      <!-- Manual Dial Section -->
+      <div class="section">
+        <h2 class="section-title">Manual Dial</h2>
+        <form id="manualDialForm">
+          <div class="grid-4">
+            <div class="form-group">
+              <label>Venue Name</label>
+              <input type="text" id="mVenueName" placeholder="Hotel XYZ">
+            </div>
+            <div class="form-group">
+              <label>Client Name</label>
+              <input type="text" id="mClientName" placeholder="TechCo Ltd.">
+            </div>
+            <div class="form-group">
+              <label>City / State</label>
+              <input type="text" id="mCityState" placeholder="Somewhere, MA">
+            </div>
+            <div class="form-group">
+              <label>Phone Number *</label>
+              <input type="tel" id="mPhone" placeholder="(123) 456-7890" required>
+            </div>
+          </div>
+          <div class="form-group" style="margin-top: 16px;">
+            <label>Notes</label>
+            <textarea id="mNotes" placeholder="Any context for this call..."></textarea>
+          </div>
+          <button type="submit" class="btn btn-primary" id="manualDialBtn">Place Call</button>
+        </form>
+        <div id="manualStatus" class="status"></div>
+      </div>
+
+      <!-- Follow-ups Table -->
+      <div class="section">
+        <h2 class="section-title">Follow-ups</h2>
+        <div class="table-wrapper" id="followupsTableWrapper">
+          <div class="loading">Loading follow-ups from Google Sheets...</div>
+        </div>
+      </div>
+
+      <!-- Recent Calls -->
+      <div class="section recent">
+        <h3>Recent Calls</h3>
+        <ul id="callLog" class="call-log"></ul>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const API_BASE = '';
+
+    // Elements
+    const manualDialForm = document.getElementById('manualDialForm');
+    const manualDialBtn = document.getElementById('manualDialBtn');
+    const manualStatus = document.getElementById('manualStatus');
+    const followupsTableWrapper = document.getElementById('followupsTableWrapper');
+    const callLog = document.getElementById('callLog');
+
+    // Load follow-ups
+    async function loadFollowUps() {
+      followupsTableWrapper.innerHTML = '<div class="loading">Loading follow-ups from Google Sheets...</div>';
+      try {
+        const res = await fetch(`${API_BASE}/api/followups`);
+        if (!res.ok) throw new Error('Failed to load');
+        const data = await res.json();
+        renderFollowUps(data);
+      } catch (err) {
+        followupsTableWrapper.innerHTML = `<div class="empty-state">Error loading: ${err.message}</div>`;
+      }
+    }
+
+    function renderFollowUps(data) {
+      if (!data.length) {
+        followupsTableWrapper.innerHTML = '<div class="empty-state">No follow-ups yet. Add one above.</div>';
+        return;
+      }
+
+      let html = `
+        <table class="followups-table">
+          <thead>
+            <tr>
+              <th>Venue</th>
+              <th>City / State</th>
+              <th>Phone</th>
+              <th>Client</th>
+              <th>Notes</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+      `;
+      data.forEach(item => {
+        const venue = item.venue_name || '';
+        const city = item.venue_city || '';
+        const state = item.venue_state || '';
+        const cityState = [city, state].filter(Boolean).join(', ') || '-';
+        const client = item.client_name || '';
+        const phone = item.venue_phone || '';
+        const notes = item.notes || '';
+        const cleanPhone = phone.replace(/[^\d]/g, '');
+        const formattedPhone = cleanPhone.startsWith('1') ? `+${cleanPhone}` : `+1${cleanPhone}`;
+        
+        html += `
+          <tr>
+            <td class="venue-cell" title="${venue}">${venue}</td>
+            <td class="location-cell">${cityState}</td>
+            <td class="phone-cell">${phone}</td>
+            <td class="client-cell">${client}</td>
+            <td class="notes-cell" title="${notes}">${notes}</td>
+            <td>
+              <button class="phone-btn" data-venue="${escapeHtml(venue)}" data-phone="${formattedPhone}" data-client="${escapeHtml(client)}">Call</button>
+            </td>
+          </tr>
+        `;
+      });
+      html += '</tbody></table>';
+      followupsTableWrapper.innerHTML = html;
+
+      followupsTableWrapper.querySelectorAll('.phone-btn').forEach(btn => {
+        btn.addEventListener('click', () => dialFromFollowUp(
+          btn.dataset.venue,
+          btn.dataset.phone,
+          btn.dataset.client
+        ));
+      });
+    }
+
+    function escapeHtml(text) {
+      const div = document.createElement('div');
+      div.textContent = text;
+      return div.innerHTML;
+    }
+
+    // Dial from follow-up table
+    async function dialFromFollowUp(venue, phone, client) {
+      const btn = event.target;
+      btn.disabled = true;
+      btn.classList.add('calling');
+      btn.textContent = 'Dialing...';
+      showManualStatus('info', `Twilio calling your cell, then connecting to ${venue} (${phone})...`);
+
+      try {
+        const res = await fetch(`${API_BASE}/dial`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ venueNumber: phone, venueName: venue })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Failed to place call');
+        showManualStatus('success', `Call placed! Twilio calling your cell. Call SID: ${data.callSid}`);
+        addToLog(phone, venue, client);
+        btn.textContent = 'Call';
+        btn.classList.remove('calling');
+        btn.disabled = false;
+      } catch (err) {
+        showManualStatus('error', err.message);
+        btn.textContent = 'Call';
+        btn.classList.remove('calling');
+        btn.disabled = false;
+      }
+    }
+
+    // Manual dial form submit
+    manualDialForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const venue = document.getElementById('mVenueName').value.trim();
+      const client = document.getElementById('mClientName').value.trim();
+      const cityState = document.getElementById('mCityState').value.trim();
+      const phone = document.getElementById('mPhone').value.trim();
+      const notes = document.getElementById('mNotes').value.trim();
+
+      if (!phone) {
+        showManualStatus('error', 'Phone number is required');
+        return;
+      }
+
+      // Parse city/state
+      const parts = cityState.split(',').map(s => s.trim());
+      const city = parts[0] || '';
+      const state = parts[1] || '';
+
+      manualDialBtn.disabled = true;
+      manualDialBtn.textContent = 'Dialing...';
+      showManualStatus('info', `Twilio calling your cell, then connecting to ${venue || phone}...`);
+
+      try {
+        const res = await fetch(`${API_BASE}/dial`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ venueNumber: phone, venueName: venue })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Failed to place call');
+        showManualStatus('success', `Call placed! Twilio calling your cell. Call SID: ${data.callSid}`);
+        addToLog(phone, venue, client);
+        // Optionally save to follow-ups sheet
+        if (venue || client || cityState || notes) {
+          await fetch(`${API_BASE}/api/followups`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ venue_name: venue, venue_city: city, venue_state: state, venue_phone: phone, client_name: client, notes })
+          });
+          loadFollowUps();
+        }
+        manualDialForm.reset();
+      } catch (err) {
+        showManualStatus('error', err.message);
+      } finally {
+        manualDialBtn.disabled = false;
+        manualDialBtn.textContent = 'Place Call';
+      }
+    });
+
+    function showManualStatus(type, message) {
+      manualStatus.className = `status show ${type}`;
+      manualStatus.textContent = message;
+    }
+
+    function addToLog(phone, venue, client) {
+      const li = document.createElement('li');
+      const display = venue ? `${venue} (${client})` : phone;
+      li.innerHTML = `
+        <div class="call-info">
+          <span class="venue">${display}</span>
+          <span class="phone">${phone}</span>
+        </div>
+        <span class="time">${new Date().toLocaleTimeString()}</span>
+      `;
+      callLog.insertBefore(li, callLog.firstChild);
+      
+      // Save to localStorage
+      const saved = JSON.parse(localStorage.getItem('callLog') || '[]');
+      saved.unshift({ phone, venue, client, time: Date.now() });
+      if (saved.length > 50) saved.pop();
+      localStorage.setItem('callLog', JSON.stringify(saved));
+    }
+
+    // Load saved calls
+    const saved = JSON.parse(localStorage.getItem('callLog') || '[]');
+    saved.forEach(({ phone, venue, client }) => addToLog(phone, venue, client));
+
+    // Init
+    loadFollowUps();
+  </script>
+</body>
+</html>
