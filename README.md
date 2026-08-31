@@ -45,6 +45,7 @@ npm install
 ```bash
 cp .env.example .env
 # Edit .env with your credentials:
+# DASHBOARD_USERNAME, DASHBOARD_PASSWORD (required - protects the dashboard & API)
 # TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN, TWILIO_PHONE_NUMBER
 # TRANSCRIPTION_API_KEY (e.g., OpenAI, Deepgram, AssemblyAI)
 # LLM_API_KEY (e.g., OpenAI, Anthropic, Google)
@@ -53,6 +54,10 @@ cp .env.example .env
 # GOOGLE_SHEET_NAME=Tracker
 # MY_CELL_NUMBER=+1XXXXXXXXXX
 ```
+
+**Security notes:**
+- The dashboard and `/dial`/`/api/followups` routes require HTTP Basic Auth (`DASHBOARD_USERNAME`/`DASHBOARD_PASSWORD`) since this app is designed for a single user. The server refuses to start serving those routes if either is unset.
+- `/webhook/voice` and `/webhook/recording` are verified against Twilio's `X-Twilio-Signature` header instead, since Twilio's servers call them directly (no browser session). This means **`BASE_URL` must exactly match the public URL Twilio is configured to call** (protocol, host, and path) — a free ngrok tunnel changes on every restart, so update `BASE_URL` and the Twilio webhook config together each time.
 
 ### 3. Google Sheets Setup
 1. Create a Google Sheet with two tabs:

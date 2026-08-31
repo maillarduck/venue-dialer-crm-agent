@@ -5,6 +5,11 @@ export const config = {
   baseUrl: process.env.BASE_URL || `http://localhost:${process.env.PORT || 3000}`,
   myCellNumber: process.env.MY_CELL_NUMBER || '+1xxxxxxxxxx',
 
+  dashboard: {
+    username: process.env.DASHBOARD_USERNAME,
+    password: process.env.DASHBOARD_PASSWORD
+  },
+
   twilio: {
     accountSid: process.env.TWILIO_ACCOUNT_SID,
     authToken: process.env.TWILIO_AUTH_TOKEN,
